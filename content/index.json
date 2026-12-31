@@ -1,0 +1,5 @@
+{
+  "기술통계": ["mean", "median", "variance", "sd"],
+  "분포와 추론": ["normal", "zscore", "se", "clt"],
+  "상관과 회귀": ["correlation", "regression"]
+}

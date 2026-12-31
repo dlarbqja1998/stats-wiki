@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>통계위키</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="wiki.css">
+<script defer src="icons.js"></script>
+<script defer src="lessons.js"></script>
+<script defer src="plots.js"></script>
+<script defer src="wiki.js"></script>
+</head>
+<body>
+<a href="#lesson" class="skip">본문 바로가기</a>
+<div id="shade" hidden></div>
+<aside id="sidebar" aria-label="통계위키 메뉴">
+  <div class="brandline"><a class="brand" href="#/sd" aria-label="통계위키 첫 개념"><img src="logo.svg" width="32" height="32" alt="">통계위키</a>
+  <button class="icon mobile" data-action="menu" aria-label="메뉴 닫기"><i data-icon="X"></i></button></div>
+  <button class="find" data-action="search"><i data-icon="Search"></i>개념 검색<kbd>Ctrl K</kbd></button>
+  <nav class="tools" aria-label="도구">
+    <button data-action="map"><i data-icon="Network"></i>개념 지도</button>
+    <button data-action="saved"><i data-icon="Bookmark"></i>북마크<span id="saved-count"></span></button>
+  </nav>
+  <nav id="catalog" aria-label="전체 개념"></nav>
+  <button class="theme" data-action="theme" role="switch" aria-checked="false"><i data-icon="Moon"></i>다크 모드<span></span></button>
+</aside>
+<div class="workspace">
+  <header class="top">
+    <button class="icon mobile" data-action="menu" aria-label="메뉴 열기" aria-controls="sidebar"><i data-icon="Menu"></i></button>
+    <div class="history"><button data-action="back" class="icon" title="이전 페이지" aria-label="이전 페이지"><i data-icon="ArrowLeft"></i></button><button data-action="forward" class="icon" aria-label="다음 페이지" title="다음 페이지"><i data-icon="ArrowRight"></i></button></div>
+    <nav aria-label="현재 위치" id="crumb"></nav>
+    <div class="actions">
+      <button class="icon mobile" data-action="search" aria-label="개념 검색"><i data-icon="Search"></i></button>
+      <button class="icon" id="bookmark" data-action="bookmark" aria-label="북마크 추가"><i data-icon="Bookmark"></i></button>
+      <button class="share" data-action="share" aria-label="공유"><i data-icon="Share2"></i><span>공유</span></button>
+    </div>
+  </header>
+  <main id="lesson" tabindex="-1"></main>
+</div>
+<dialog id="overlay" aria-labelledby="dialog-title">
+  <div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon" data-action="close" aria-label="닫기"><i data-icon="X"></i></button></div>
+  <div id="modal"></div>
+</dialog>
+<div role="status" id="notice"></div>
+<noscript>그래프를 실험하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+</body>
+</html>

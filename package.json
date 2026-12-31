@@ -1,0 +1,9 @@
+{
+  "name": "statistics-wiki",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs && node scripts/offline.mjs",
+    "test": "node scripts/build.mjs --check && node --test",
+    "test:browser": "node scripts/smoke.cjs"
+  }
+}
