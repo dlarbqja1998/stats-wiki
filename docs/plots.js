@@ -1,4 +1,5 @@
 "use strict";
+const Examples=typeof module!=="undefined"?require("./examples.js"):WikiExamples;
 const Labs = (() => {
   const purple = "var(--violet)", mint = "var(--mint)", ink = "var(--ink)", muted = "var(--muted)";
   const clamp = (x,a,b)=>Math.max(a,Math.min(x,b));
@@ -7,7 +8,11 @@ const Labs = (() => {
   const variance = data=>{const m=mean(data);return mean(data.map(x=>(x-m)**2))};
   const gaussian = (x,m,s)=>Math.exp(-0.5*((x-m)/s)**2)/(s*Math.sqrt(2*Math.PI));
   const bell = ["sd","variance","normal"];
+  const reuse={summary:"mean",distribution:"normal",inference:"se"};
   function spec(id,level) {
+    id=reuse[id]||id;
+    const extra=Examples.spec(id,level);
+    if(extra)return extra;
     const easy=level<=2;
     if (bell.includes(id) && id!=="normal" && level===1)
       return {key:"blocks",title:"블록 30개 나눠 갖기",ranges:[["유나가 민호에게 준 블록",0,6,1,4,"개"]]};
@@ -21,6 +26,7 @@ const Labs = (() => {
     if (id==="zscore") return {key:id,title:"내 점수의 위치",ranges:[["내 점수",40,100,1,85,"점"],["표준편차",5,15,1,10,"점"]]};
     if (id==="se") return {key:id,title:"표본 크기와 평균의 퍼짐",ranges:[[easy?"뽑는 인원":"표본 크기 n",1,100,1,16,"명"],[easy?"개인 간 표준편차":"모표준편차 σ",5,20,1,10]],toggle:"비교 곡선 표시"};
     if (id==="clt") return {key:id,title:"한 판에 나온 앞면의 비율",ranges:[["한 판의 던지기 횟수",1,60,1,12,"회"],["앞면이 나올 확률",10,90,5,50,"%"]]};
+    if(!["regression","correlation"].includes(id))throw new Error("Register an experiment for "+id);
     return {key:"scatter",title:id==="correlation"?"산점도와 상관계수":"점 하나와 회귀선",
       ranges:[["움직일 점의 가로 위치",1,10,1,9],["선택한 점의 높이",0,12,0.1,9]],toggle:level===1?"예상선 표시":"회귀선 표시"};
   }
@@ -187,6 +193,8 @@ const Labs = (() => {
       hint:(simple&&!s.c?"":outcome+" ")+"점을 위아래로 끌어 변화를 확인하세요."};
   }
   function draw(id,level,cfg,s,w) {
+    id=reuse[id]||id;
+    if(cfg.extra)return Examples.draw(id,level,s,w,{graphic,frame,line,label,fmt});
     if(cfg.key==="blocks"||cfg.key==="center")return blocks(id,s,w);
     if(cfg.key==="scatter")return dots(id,level,s,w);
     if(id==="clt")return coin(s,w);

@@ -1,5 +1,51 @@
 {
-  "기술통계": ["mean", "median", "variance", "sd"],
-  "분포와 추론": ["normal", "zscore", "se", "clt"],
-  "상관과 회귀": ["correlation", "regression"]
+  "통계학": {
+    "summary": [
+      "mean",
+      "median",
+      "variance",
+      "sd",
+      "correlation"
+    ],
+    "distribution": [
+      "normal",
+      "zscore",
+      "clt"
+    ],
+    "inference": [
+      "estimation",
+      "se",
+      "clt"
+    ],
+    "regress": [
+      "regression",
+      "multiple"
+    ]
+  },
+  "머신러닝 · AI": {
+    "machine": [
+      "learning",
+      "generalization",
+      "regress",
+      "zscore"
+    ],
+    "deep": [
+      "rnn",
+      "attention",
+      "transformer"
+    ],
+    "transformer": [
+      "attention",
+      "gpt",
+      "vit"
+    ],
+    "vision": [
+      "cbam",
+      "vit"
+    ],
+    "multimodal": [
+      "vlm",
+      "vla"
+    ]
+  }
 }

@@ -2,7 +2,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {spec,clean,draw,fit,variance,binomial,gaussian}=require("../docs/plots.js");
-const chapters=JSON.parse(fs.readFileSync(new URL("../content/index.json",require("node:url").pathToFileURL(__filename))));
+const ids=[...new Set(Object.values(require("../content/index.json")).flatMap(topics=>Object.entries(topics).flatMap(([k,ls])=>[k,...ls])))];
 const close=(a,b,tol=1e-10)=>assert(Math.abs(a-b)<tol, a+" != "+b);
 test("Thirty blocks are conserved and population SD is correct",()=>{
   for(let d=0;d<=6;d++){
@@ -35,7 +35,7 @@ test("Linear fit handles negative, positive and constant series",()=>{
   close(fit([30,20,10]).r,-1);assert.equal(fit([5,5,5]).r,null);
 });
 test("No non-finite chart coordinates or unexpanded placeholders",()=>{
-  for(const id of Object.values(chapters).flat())for(let level=1;level<=5;level++){
+  for(const id of ids)for(let level=1;level<=5;level++){
     const cfg=spec(id,level);
     for (const args of [{},{a:-100,b:-100},{a:1000,b:1000},{a:1,b:5,c:0},{a:"NaN",b:"bad",points:[Infinity]}]){
       const result=draw(id,level,cfg,clean(cfg,args),260);

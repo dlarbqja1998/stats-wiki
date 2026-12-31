@@ -3,7 +3,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const path=require("node:path");
-const ids=Object.values(require("../content/index.json")).flat();
+const ids=[...new Set(Object.values(require("../content/index.json")).flatMap(topics=>Object.entries(topics).flatMap(([k,ls])=>[k,...ls])))];
 const url=pathToFileURL(path.resolve(__dirname,"../docs/index.html")).href;
 const oneFile=pathToFileURL(path.resolve(__dirname,"../release/통계위키.html")).href;
 async function drag(page,selector,dx,dy){
@@ -26,6 +26,20 @@ async function run(){
     const value=selector=>page.locator(selector).inputValue();
     const click=selector=>page.locator(selector).first().click();
     const wait=id=>page.waitForFunction(slug=>document.querySelector('#catalog [aria-current]')?.dataset.id===slug,id);
+    await wait("regress");
+    await click(".subtopics [data-id=regression]");await wait("regression");
+    await click("#crumb [data-id=regress]");await wait("regress");
+    await click("[data-action=words]");await click(".words-list [data-id=estimation]");
+    await page.locator("#range-0").press("ArrowLeft");
+    await click(".switch-view");await wait("learning");
+    assert.equal(await value("#range-0"),"6");
+    await click("#catalog [data-id=deep]");
+    await click(".subtopics [data-id=attention]");
+    await click(".tools [data-action=map]");await click(".graph [data-id=cbam]");await wait("cbam");
+    await click(".related [data-id=attention]");await wait("attention");
+    await click("[data-field='0']");
+    await click("#catalog [data-id=summary]");
+    await click(".subtopics [data-id=sd]");
     assert.equal(await value("#range-1"),"1.2");
     await drag(page,'[data-handle="0"]',65,0);
     assert(+await value("#range-0")>0);
@@ -55,7 +69,7 @@ async function run(){
     await page.keyboard.press("Control+k");
     await page.fill("#query","CLT");
     await page.keyboard.press("Enter");await wait("clt");
-    await click("[data-action=map]");await click(".graph [data-id=regression]");
+    await click("#catalog .branch-head [data-id=regress]");await click(".tools [data-action=map]");await click(".graph [data-id=regression]");
     const before=await page.innerText("#finding");
     await drag(page,"[data-point='1']",0,-65);
     assert.notEqual(await page.innerText("#finding"),before);
@@ -72,13 +86,13 @@ async function run(){
       const problems=await page.evaluate(async(ids)=>{
         const notes=[];
         for(const id of ids)for(let l=1;l<=5;l++){
-          document.querySelector('#catalog [data-id="'+id+'"]').click();
+          openPage(id,l,undefined,"replace");
           document.querySelector('[data-level="'+l+'"]').click();
           const error=msg=>notes.push(id+"/"+l+" "+msg);
           if(document.querySelectorAll(".levels [aria-pressed=true]").length!==1)error("level");
           if(document.documentElement.scrollWidth>innerWidth+1)error("overflow");
-          if(document.querySelectorAll(".paper").length!==Number(l===5))error("paper");
-          if(document.querySelectorAll(".related a").length!==3)error("links");
+          if(l===5&&!document.querySelector(".paper"))error("paper");
+          if(document.querySelectorAll(".related a").length<1)error("links");
           if(!document.querySelector("#chart svg"))error("missing chart");
           if(document.querySelector(".article").innerText.includes("@"))error("unresolved formula");
           for(const el of document.querySelectorAll(".equation, .controls, #chart, .levels")){
@@ -90,7 +104,7 @@ async function run(){
       issues.push(...problems.map(x=>width+" "+x));
     }
     await page.setViewportSize({width:390,height:810});
-    await click(".top [data-action=menu]");await click("#catalog [data-id=mean]");
+    await page.goto(url+"#/summary/1");await wait("summary");await click(".top [data-action=menu]");await click("#catalog [data-id=mean]");
     await wait("mean");
     await page.goto(oneFile+"#/sd/1?a=5");
     assert.equal(await value("#range-0"),"5");

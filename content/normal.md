@@ -1,7 +1,6 @@
 # 정규분포
 Normal distribution
 가우스 Gaussian 종 모양 확률밀도
-sd,zscore,clt
 
 ## 1
 가운데 가까운 값은 많고 양쪽 끝으로 갈수록 값이 적어지는, 종처럼 생긴 모양이에요.

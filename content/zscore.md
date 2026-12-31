@@ -1,7 +1,6 @@
 # 표준화
 Standardization
 표준점수 z점수 Z-score 표준정규분포
-normal,mean,sd
 
 ## 1
 다른 반과 점수를 비교하려면 각 반의 가운데에서 얼마나 멀리 갔는지 같은 크기의 눈금으로 재 봐요.

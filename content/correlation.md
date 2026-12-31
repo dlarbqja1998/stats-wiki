@@ -1,7 +1,6 @@
 # 상관계수
 Correlation coefficient
 상관관계 pearson 피어슨 r 산점도
-regression,sd,zscore
 
 ## 1
 한쪽 숫자가 커질 때 다른 쪽도 함께 커지는지 살펴봐요. 점 하나는 두 숫자를 짝지은 거예요.

@@ -1,7 +1,6 @@
 # 표준편차
 Standard deviation
 표준 편차 산포 흩어짐 SD sigma σ
-variance,normal,se
 
 ## 1
 친구들이 가진 블록 수가 비슷할수록 표준편차는 작아져요. 모두 똑같이 가지면 0이에요.

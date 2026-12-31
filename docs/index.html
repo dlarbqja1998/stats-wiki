@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
+<meta name="description" content="회귀부터 어텐션과 VLA까지, 통계학과 머신러닝을 다섯 단계의 설명과 직접 조작하는 실험으로 배워보세요.">
 <title>통계위키</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="wiki.css">
 <script defer src="icons.js"></script>
 <script defer src="lessons.js"></script>
+<script defer src="examples.js"></script>
 <script defer src="plots.js"></script>
 <script defer src="wiki.js"></script>
 </head>
@@ -17,13 +19,15 @@
 <a href="#lesson" class="skip">본문 바로가기</a>
 <div id="shade" hidden></div>
 <aside id="sidebar" aria-label="통계위키 메뉴">
-  <div class="brandline"><a class="brand" href="#/sd" aria-label="통계위키 첫 개념"><img src="logo.svg" width="32" height="32" alt="">통계위키</a>
+  <div class="brandline"><a class="brand" href="#/regress" aria-label="통계위키 첫 개념"><img src="logo.svg" width="32" height="32" alt="">통계위키</a>
   <button class="icon mobile" data-action="menu" aria-label="메뉴 닫기"><i data-icon="X"></i></button></div>
   <button class="find" data-action="search"><i data-icon="Search"></i>개념 검색<kbd>Ctrl K</kbd></button>
   <nav class="tools" aria-label="도구">
     <button data-action="map"><i data-icon="Network"></i>개념 지도</button>
+    <button data-action="words"><i data-icon="MoveHorizontal"></i>용어 비교</button>
     <button data-action="saved"><i data-icon="Bookmark"></i>북마크<span id="saved-count"></span></button>
   </nav>
+  <nav id="fields" aria-label="분야 선택"></nav>
   <nav id="catalog" aria-label="전체 개념"></nav>
   <button class="theme" data-action="theme" role="switch" aria-checked="false"><i data-icon="Moon"></i>다크 모드<span></span></button>
 </aside>

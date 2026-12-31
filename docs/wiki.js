@@ -1,43 +1,70 @@
 "use strict";
-const {pages,chapters}=library;
+const {pages,chapters,groups}=library;
 const $=query=>document.querySelector(query);
 const $$=query=>Array.from(document.querySelectorAll(query));
 const icon=(key,size=18)=>`<svg aria-hidden="true" width="${size}" height="${size}" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">${icons[key]}</svg>`;
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem("wiki."+key))??fallback}catch{return fallback}};
 const save=(key,value)=>{try{localStorage.setItem("wiki."+key,JSON.stringify(value))}catch{}};
-const titles=["입문","기초","학부","심화","논문"];
+const titles=Array.from({length:5},(_,i)=>"Level "+(i+1));
 const ids=Object.keys(pages);
-const chapterOf=id=>Object.keys(chapters).find(key=>chapters[key].includes(id));
 const modal=$("#overlay");
 const bookmarked=new Set([].concat(get("saved",[])).filter(id=>ids.includes(id)));
 const experiments=new Map();
 let current,level,lab,values,noticeTimer,drag=null,idx=0,last=0;
 const defaultLevel=()=>[1,2,3,4,5].includes(+get("level",3))?+get("level",3):3;
 
-function spark(id,big=false) {
-  const paths={
-    mean:'<path d="M2 9h26M5 16v-3m5 3V6m5 10v-4m5 4V3m5 13v-4"/>',
-    median:'<path d="M3 11h24M6 9v4m5-6v8M15 3v15m5-11v8m5-6v4"/>',
-    sd:'<path d="M1 17C10 17 9 3 15 3s5 14 14 14M15 7v10" />',
-    variance:'<path d="M3 10h24M6 4v6m6 0v6m6-13v7m6 0v6"/><path d="M4 4h4m2 12h4m2-13h4m2 13h4"/>',
-    normal:'<path d="M1 17C10 17 9 3 15 3s5 14 14 14"/>',
-    zscore:'<path d="M2 15h26M4 11v-4m5 4V5m6 6V2m6 9V5m5 6V7"/>',
-    se:'<path d="M2 17C8 17 9 8 15 8s7 9 13 9M6 17c7 0 5-15 9-15s2 15 9 15"/>',
-    clt:'<path d="M3 17v-3m4 3v-7m4 7V6m4 11V3m4 14V6m4 11v-7m4 7v-3" stroke-width="2.8"/>',
-    correlation:'<path d="M4 16h.1M7 10h.1M12 14h.1M13 8h.1M19 11h.1M20 5h.1M25 3h.1" stroke-width="3.6"/>',
-    regression:'<path d="m2 18 26-15M5 12h.1M10 16h.1M15 6h.1M21 10h.1M23 3h.1"/>'
-  };
-  const fill=big&&["sd","normal","se"].includes(id)?'<path d="M1 17C10 17 9 3 15 3s5 14 14 14Z" fill="currentColor" opacity=".15" stroke="none"/>':"";
-  return `<svg aria-hidden="true" width="${big?30:22}" height="${big?23:18}" viewBox="0 0 30 20" stroke="currentColor" stroke-width="${big?1.8:2}" stroke-linecap="round" stroke-linejoin="round" fill="none">${fill}${paths[id]}</svg>`;
-}
 
+const fields=Object.keys(chapters);
+let via;
+const rootOf=id=>groups.find(g=>g.root===id);
+const context=(id,key)=>groups.find(g=>g.root===key&&(g.root===id||g.items.includes(id)))||
+  rootOf(id)||groups.find(g=>g.items.includes(id));
+const anchor=(id,name,key,extra="")=>`<a href="#/${id}/${level}${key?"?via="+key:""}" data-id="${id}" ${extra}>${name}</a>`;
+function catalog(){
+  const group=context(current,via);
+  $("#fields").innerHTML=fields.map((field,i)=>`<button data-field="${i}" aria-pressed="${field===group.field}">${field}</button>`).join("");
+  const nav=$("#catalog");
+  nav.innerHTML=groups.filter(g=>g.field===group.field).map(({root,items})=>{
+    const expanded=root===group.root;
+    const active=id=>id===current&&expanded?'aria-current="page"':"";
+    return `<div class="branch">
+      <div class="branch-head">${anchor(root,pages[root].title,root,active(root))}
+      <button data-expand="${root}" aria-expanded="${expanded}" aria-controls="list-${root}" aria-label="${pages[root].title} 세부 목차">${icon("ChevronDown",15)}</button></div>
+      <div class="children" id="list-${root}" ${expanded?"":"hidden"}>
+      ${items.map(id=>anchor(id,pages[id].title,root,active(id))).join("")}</div></div>`;
+  }).join("");
+  const top=nav.querySelector('[aria-current="page"]');
+  if(top && top.offsetTop+top.offsetHeight>nav.scrollTop+nav.clientHeight) nav.scrollTop=top.offsetTop-nav.clientHeight/2;
+  if(top && top.offsetTop<nav.scrollTop)nav.scrollTop=0;
+  const crumb=icon("ChevronRight",14);
+  $("#crumb").innerHTML=`<button data-action="map">${group.field}</button>${crumb}${group.root===current?"":anchor(group.root,pages[group.root].title,group.root)+crumb}<span>${pages[current].title}</span>`;
+}
+function childrenView(){
+  const g=rootOf(current);
+  if(!g)return "";
+  return `<nav class="subtopics" aria-label="세부 개념"><span>세부 개념</span>${g.items.map(id=>anchor(id,pages[id].title+icon("ArrowUpRight",13),current)).join("")}</nav>`;
+}
+function relationView(id,limit){
+  const list=pages[id].related;
+  const sorted=limit?list.filter(e=>!rootOf(id)?.items.includes(e.id)).concat(list.filter(e=>rootOf(id)?.items.includes(e.id))):list;
+  return sorted.slice(0,limit||list.length).map(e=>anchor(e.id,
+    `<span><strong>${pages[e.id].title}</strong><small>${esc(e.kind)}</small>${icon("ChevronRight",14)}</span><span class="why">${esc(e.why)}</span>`,
+    rootOf(id)?.items.includes(e.id)?id:undefined,'class="connection"')).join("");
+}
+function wordView(){
+  const pairs=[
+    ["estimation","모수 추정","learning","모델 학습","추정할 값과 학습할 파라미터가 같은 경우가 있어요. 학습에는 함수나 표현을 찾는 일도 포함됩니다."],
+    ["estimation","최대우도","learning","교차 엔트로피","같은 베르누이 모형에서 우도를 최대화하는 값은 가중치와 규제가 없는 이진 교차 엔트로피를 최소화해요."],
+    ["multiple","설명변수","machine","특징","모형에 쓰이는 입력이라는 점은 비슷해요. 특징에는 신경망이 만든 표현도 포함됩니다."],
+    ["regression","회귀계수","deep","가중치","선형 모델에서는 같은 역할을 할 수 있어요. 깊은 신경망의 가중치 하나를 전체 효과로 읽기는 어려워요."],
+    ["inference","통계적 추론","machine","모델 추론","통계에서는 모집단에 대해 결론을 내리고, 모델 추론에서는 학습된 모형으로 출력을 계산해요."],
+    ["se","표준오차","generalization","일반화 오차","앞은 추정량의 변동, 뒤는 새 자료에서의 예측 손실입니다. 서로 바꾸어 쓸 수 없어요."]
+  ];
+  return `<div class="words-list">${pairs.map(([a,ta,b,tb,why])=>`<div><div>${link(a,ta)}${icon("MoveHorizontal",16)}${link(b,tb)}</div><p>${why}</p></div>`).join("")}</div>`;
+}
 function init(){
   $$("[data-icon]").forEach(tag=>tag.outerHTML=icon(tag.dataset.icon));
-  $("#catalog").innerHTML=Object.entries(chapters).map(([title,items])=>`<details open>
-    <summary>${title}${icon("ChevronDown",15)}</summary>
-    ${items.map(id=>`<a href="#/${id}" data-id="${id}">${spark(id)}${pages[id].title}</a>`).join("")}
-    </details>`).join("");
   setDark(get("dark",false));
   showHash();
   window.addEventListener("hashchange",()=>{
@@ -73,22 +100,23 @@ function parse(hash){
   if(!m || !ids.includes(m[1]))return null;
   const params=Object.fromEntries(new URLSearchParams(m[3]));
   if (typeof params.points==="string")params.points=params.points.split(",").map(Number);
-  return {id:m[1],l:+m[2]||defaultLevel(),params:m[3]?params:undefined};
+  return {id:m[1],l:+m[2]||defaultLevel(),key:params.via,params:params.a!==undefined?params:undefined};
 }
 function route(){
-  return "#/"+current+"/"+level+"?"+new URLSearchParams(values);
+  return "#/"+current+"/"+level+"?"+new URLSearchParams({...values,via});
 }
 function replace(){
   history.replaceState({step:idx},"",route());
 }
 function showHash() {
-  const {id,l,params}=parse(location.hash)||{id:"sd",l:defaultLevel()};
-  openPage(id,l,params,"replace");
+  const {id,l,params,key}=parse(location.hash)||{id:"regress",l:defaultLevel()};
+  openPage(id,l,params,"replace",key);
 }
-function openPage(id,l=level,params,mode="push") {
+function openPage(id,l=level,params,mode="push",key) {
   if(modal.open)modal.close();
   menu(false);
   drag=null;
+  via=context(id,key||(mode==="level"?via:null)).root;
   current=id;level=l;lab=Labs.spec(id,l);
   values=Labs.clean(lab,params||experiments.get(lab.key)||get("lab."+lab.key,{}));
   remember();
@@ -134,37 +162,34 @@ function formula(s){
 function render() {
   const p=pages[current],section=p.levels[level-1];
   document.title=p.title+" · "+titles[level-1]+" | 통계위키";
-  $$("#catalog a").forEach(a=>{
-    if(a.dataset.id===current){a.setAttribute("aria-current","page");a.closest("details").open=true}
-    else a.removeAttribute("aria-current");
-    a.href="#/"+a.dataset.id+"/"+level;
-  });
+  catalog();
   $('[data-action="back"]').disabled=idx===0;
   $('[data-action="forward"]').disabled=idx>=last;
-  $("#crumb").innerHTML=`<button data-action="map">${chapterOf(current)}</button>${icon("ChevronRight",15)}<span>${p.title}</span>`;
   updateBookmark();
   $("#lesson").innerHTML=`
     <div class="lesson-head">
       <h1>${p.title}<span lang="en">${p.en}</span></h1>
-      <div class="levels" role="group" aria-label="설명 레벨">
-        ${titles.map((name,i)=>`<button data-level="${i+1}" aria-label="레벨 ${i+1} ${name}" aria-pressed="${level===i+1}"><span>${i+1}</span>${name}</button>`).join("")}
+      <div class="levels" role="group" aria-label="설명 레벨"><span>Level</span>
+        ${titles.map((name,i)=>`<button data-level="${i+1}" aria-label="${name}" title="${name}" aria-pressed="${level===i+1}">${i+1}</button>`).join("")}
       </div>
     </div>
     <p class="intro">${markup(section.intro)}</p>
+    ${childrenView()}
     <section class="experiment" aria-label="시각화 실험">
       <div class="lab-head"><h2>${icon("ChartSpline",21)}${lab.title}</h2>
       <button class="reset" data-action="reset">${icon("RotateCcw",14)}초기화</button></div>
       <div class="lab-grid">
         <div class="chart-wrap"><div class="legend"></div><div id="chart"></div></div>
         <div class="controls">
-          ${lab.ranges.map(([name,min,max,step,def,suffix=""],i)=>`<div class="control">
+          ${lab.ranges.map(([name,min,max,step,def,suffix="",options],i)=>`<div class="control">
             <label for="range-${i}">${name}<output for="range-${i}" id="num-${i}"></output></label>
             <input id="range-${i}" type="range" min="${min}" max="${max}" step="${step}" value="${values["ab"[i]]}">
-            <div class="limits"><span>${Labs.fmt(min)}${suffix}</span><span>${max}${suffix}</span></div>
+            <div class="limits"><span>${options?.[0]??(Labs.fmt(min)+suffix)}</span><span>${options?.at(-1)??(max+suffix)}</span></div>
           </div>`).join("")}
           ${lab.toggle?`<label class="compare"><input type="checkbox" id="compare">${lab.toggle}</label>`:""}
         </div>
       </div>
+          ${["learning","estimation"].includes(current)?link(current==="learning"?"estimation":"learning",`<span class="switch-view">${current==="learning"?"같은 기록으로 최대우도 보기":"같은 기록으로 교차 엔트로피 보기"} ${icon("ArrowRight",15)}</span>`):""}
       <div class="finding">${icon("Lightbulb",18)}<span id="finding" aria-live="polite"></span></div>
     </section>
     <div class="reading">
@@ -173,7 +198,8 @@ function render() {
         ${section.body.map(str=>str.startsWith("> ")?formula(str.slice(2)):`<p>${markup(str)}</p>`).join("")}
       </section>
       <section class="related"><h2>${icon("Network",19)}연결된 개념</h2>
-        ${p.related.map(id=>link(id,`<span class="spark">${spark(id,true)}</span><span>${pages[id].title}</span>${icon("ChevronRight",16)}`)).join("")}
+        ${relationView(current,3)}
+        <button data-action="map" class="more">연결 전체 보기 · ${p.related.length} ${icon("ArrowRight",15)}</button>
       </section>
     </div>`;
   $$(".controls input[type=range]").forEach((el,i)=>{
@@ -188,7 +214,28 @@ function render() {
   });
   if(lab.toggle)$("#compare").onchange=e=>{values.c=+e.target.checked;updateLab()};
   const chart=$("#chart");
-  if(lab.key==="bell"){
+  if(current==="regress"||current==="multiple"){
+    chart.onpointerdown=e=>{
+      e.preventDefault();
+      chart.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId};
+      move(e);
+    };
+    function move(e){
+      if(e.pointerId!==drag?.id)return;
+      values.a=Labs.clamp(Math.round((e.clientX-chart.getBoundingClientRect().left-32)*16/(chart.clientWidth-50))/2,0,8);
+      updateLab();
+    }
+    chart.onpointermove=move;
+    chart.className="predict";
+  }else if(["vision","vit"].includes(current)){
+    chart.onclick=e=>{
+      const tile=e.target.closest("[data-patch]");
+      if(!tile)return;
+      values.b=Math.round((+tile.dataset.patch+.5)*1000/(values.a**2))/10;
+      updateLab();
+    };
+  }else if(lab.key==="bell"){
     chart.onpointerdown=e=>{
       const handle=e.target.closest("[data-handle]");
       if(!handle)return;
@@ -238,12 +285,12 @@ function paint(){
   if($("#finding").innerHTML!==result.hint)$("#finding").innerHTML=result.hint;
 }
 function updateLab(changed=true) {
-  lab.ranges.forEach(([,min,max,step,def,suffix=""],i)=>{
+  lab.ranges.forEach(([,min,max,step,def,suffix="",options],i)=>{
     const val=values["ab"[i]];
     const el=$("#range-"+i);
     el.value=val;
     el.style.setProperty("--pct",(val-min)/(max-min)*100+"%");
-    const text=val.toFixed(step<1?1:0).replace("-","−")+suffix;
+    const text=options?.[val-min]??(val.toFixed(step<1?1:0).replace("-","−")+suffix);
     $("#num-"+i).textContent=text;
     el.setAttribute("aria-valuetext",text);
   });
@@ -265,18 +312,21 @@ function notify(text) {
   noticeTimer=setTimeout(()=>$("#notice").classList.remove("visible"),1900);
 }
 function results(list) {
-  return list.map(id=>link(id,`${spark(id)}<span>${pages[id].title}</span><small>${pages[id].en}</small>${icon("ChevronRight",15)}`)).join("");
+  return list.map(id=>link(id,`<span>${pages[id].title}</span><small>${pages[id].en}</small>${icon("ChevronRight",15)}`)).join("");
 }
 function mapView(){
-  const pos={mean:[17,10],median:[50,10],variance:[17,37],sd:[50,37],normal:[82,37],zscore:[82,10],se:[50,63],clt:[82,63],correlation:[17,90],regression:[50,90]};
-  const edges=[["mean","median"],["mean","variance"],["variance","sd"],["mean","sd"],["sd","normal"],["sd","zscore"],["normal","zscore"],["sd","se"],["normal","clt"],["se","clt"],["sd","correlation"],["correlation","regression"],["se","regression"],["variance","se"]];
-  const active=edges.filter(pair=>pair.includes(current)).flat();
-  return `<div class="graph"><svg aria-hidden="true" width="100%" height="100%">${edges.map(([a,b])=>`<line x1="${pos[a][0]}%" y1="${pos[a][1]}%" x2="${pos[b][0]}%" y2="${pos[b][1]}%" stroke="${a===current||b===current?"var(--violet)":"var(--axis)"}" stroke-width="1.6"/>`).join("")}</svg>
-    ${ids.map(id=>`<a href="#/${id}/${level}" data-id="${id}" style="left:${pos[id][0]}%;top:${pos[id][1]}%" class="${id===current?"here":active.includes(id)?"neighbor":""}">${spark(id)}${pages[id].title}</a>`).join("")}</div>`;
+  const p=pages[current],edges=p.related;
+  const spots=[[20,15],[80,15],[20,85],[80,85],[17,50],[83,50]];
+  const links=edges.slice(0,6).map((e,i)=>({...e,x:spots[i][0],y:spots[i][1]}));
+  const paths=links.map(e=>`<line x1="50%" y1="50%" x2="${e.x}%" y2="${e.y}%" stroke="var(--axis)" stroke-width="1.5"/>`).join("");
+  return `<div class="graph"><svg aria-hidden="true" width="100%" height="100%">${paths}</svg>
+    <a class="here" data-action="close" href="#close" style="left:50%;top:50%">${p.title}</a>
+    ${links.map(e=>anchor(e.id,pages[e.id].title,null,`style="left:${e.x}%;top:${e.y}%" title="${esc(e.why)}"`)).join("")}</div>
+    <div class="all-links"><h2>${p.title}에서 이어지는 개념 · ${edges.length}</h2>${relationView(current)}</div>`;
 }
 function openDialog(action) {
   menu(false);
-  $("#dialog-title").textContent=({map:"개념 지도",saved:"북마크",search:"개념 검색",share:"현재 화면 공유"})[action];
+  $("#dialog-title").textContent=({words:"통계학과 머신러닝의 용어",map:"개념 지도",saved:"북마크",search:"개념 검색",share:"현재 화면 공유"})[action];
   modal.className=action;
   const content=$("#modal");
   if(action==="saved"){
@@ -284,6 +334,7 @@ function openDialog(action) {
       `<p class="empty">오른쪽 위 북마크 아이콘을 누르면 여기에 모아 볼 수 있어요.</p>`;
   }
   if(action==="map")content.innerHTML=mapView();
+  if(action==="words")content.innerHTML=wordView();
   if(action==="search"){
     content.innerHTML=`<label class="query">${icon("Search")}<input type="search" id="query" placeholder="개념 이름, 영문명, 키워드" aria-label="검색어" autocomplete="off"></label><div class="result-list"></div>`;
     const search=$("#query");
@@ -297,7 +348,7 @@ function openDialog(action) {
     search.onkeydown=e=>{
       if(e.key!=="Enter"||e.isComposing)return;
       const saved=parse(search.value.trim());
-      if(saved)openPage(saved.id,saved.l,saved.params);
+      if(saved)openPage(saved.id,saved.l,saved.params,"push",saved.key);
       else $(".result-list a")?.click();
     };
   }
@@ -317,10 +368,24 @@ async function handleClick(e) {
   if(el.hasAttribute("href")&&el.getAttribute("href").startsWith("#/")){
     e.preventDefault();
     const to=parse(el.getAttribute("href"));
-    if(to)openPage(to.id,to.l,to.params);
+    if(to)openPage(to.id,to.l,to.params,"push",to.key);
     return;
   }
   if(el.dataset.level){openPage(current,+el.dataset.level,undefined,"level");return}
+  if(el.dataset.expand){
+    const list=$("#list-"+el.dataset.expand);
+    list.hidden=!list.hidden;el.setAttribute("aria-expanded",String(!list.hidden));return;
+  }
+  if(el.dataset.field!==undefined){
+    const mobileOpen=!$("#shade").hidden;
+    const field=fields[+el.dataset.field];
+    const match=groups.find(g=>g.field===field&&(g.root===current||g.items.includes(current)));
+    if(field!==context(current,via).field){
+      openPage(match?current:field===fields[0]?"regress":"machine",level,undefined,"push",match?.root);
+      if(mobileOpen)menu(true);
+    }
+    return;
+  }
   switch(el.dataset.action){
     case "theme": {
       const dark=!document.documentElement.classList.contains("dark");
@@ -343,7 +408,7 @@ async function handleClick(e) {
     case "forward":history.forward();break;
     case "close":modal.close();break;
     case "reset":values=Labs.clean(lab);updateLab();break;
-    case "search":case "saved":case "map":case "share":openDialog(el.dataset.action);
+    case "words":case "search":case "saved":case "map":case "share":openDialog(el.dataset.action);
   }
 }
 init();

@@ -1,7 +1,6 @@
 # 단순선형회귀
 Simple linear regression
 회귀분석 회귀선 기울기 회귀계수 OLS 최소제곱법 잔차
-correlation,mean,se
 
 ## 1
 점들 사이에 선을 하나 그려서 아직 모르는 값을 짐작해 봐요.
