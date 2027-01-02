@@ -7,6 +7,7 @@ const ids=[...new Set(Object.values(require("../content/index.json")).flatMap(to
 const url=pathToFileURL(path.resolve(__dirname,"../docs/index.html")).href;
 const oneFile=pathToFileURL(path.resolve(__dirname,"../release/통계위키.html")).href;
 async function drag(page,selector,dx,dy){
+  await page.locator('#experiment').evaluate(el=>el.scrollIntoView({block:"center"}));
   const box=await page.locator(selector).boundingBox();
   const x=box.x+box.width/2,y=box.y+box.height/2;
   await page.mouse.move(x,y);
@@ -27,6 +28,23 @@ async function run(){
     const click=selector=>page.locator(selector).first().click();
     const wait=id=>page.waitForFunction(slug=>document.querySelector('#catalog [aria-current]')?.dataset.id===slug,id);
     await wait("regress");
+    await click('[data-guess="56"]');
+    assert.equal(await page.innerText("#abs"),"37");
+    assert.equal(await page.innerText("#squares"),"905");
+    await click('[data-guess="63"]');
+    assert.equal(await page.innerText("#squares"),"758");
+    await click('.page-index [data-jump="part-3"]');
+    assert((await page.locator("#part-3").boundingBox()).y<45);
+    for(const [mode,total] of [["mean",436],["hours",36],["both",12]]){
+      await click('[data-fit="'+mode+'"]');
+      assert.equal(await page.innerText("tfoot td"),String(total));
+    }
+    await click('.choice[data-correct="false"]');
+    assert.match(await page.locator(".response").first().innerText(),/다시 생각/);
+    await click('.choice[data-correct="true"]');
+    assert.match(await page.locator(".response").first().innerText(),/맞았어요/);
+    await click('.solutions details:last-child summary');
+    assert(await page.locator(".solutions details:last-child p").first().isVisible());
     await click(".subtopics [data-id=regression]");await wait("regression");
     await click("#crumb [data-id=regress]");await wait("regress");
     await click("[data-action=words]");await click(".words-list [data-id=estimation]");
@@ -92,6 +110,10 @@ async function run(){
           if(document.querySelectorAll(".levels [aria-pressed=true]").length!==1)error("level");
           if(document.documentElement.scrollWidth>innerWidth+1)error("overflow");
           if(l===5&&!document.querySelector(".paper"))error("paper");
+          if(!document.querySelector(".exercise"))error("practice");
+          if(document.querySelectorAll('.part').length<2)error("empty chapter");
+          for(const s of document.querySelectorAll(".solutions details"))s.open=true;
+          if(document.documentElement.scrollWidth>innerWidth+1)error("solution overflow");
           if(document.querySelectorAll(".related a").length<1)error("links");
           if(!document.querySelector("#chart svg"))error("missing chart");
           if(document.querySelector(".article").innerText.includes("@"))error("unresolved formula");
@@ -110,6 +132,10 @@ async function run(){
     assert.equal(await value("#range-0"),"5");
     await click("[data-level='3']");await click(".related [data-id=normal]");
     await wait("normal");
+    await page.goto(oneFile+"#/regress/3");await wait("regress");
+    await click(".page-menu summary");await click('.page-menu [data-jump="part-3"]');
+    await click('[data-fit="hours"]');
+    assert.equal(await page.innerText('tfoot td'),"36");
     assert.deepEqual(issues,[]);
     console.log("Browser passed. Five widths, all lessons, navigation, gestures and offline export.");
   }finally{await browser.close()}

@@ -7,7 +7,7 @@ const read=name=>readFileSync(resolve(root,"docs",name),"utf8");
 const code=[];
 const html=read("index.html")
   .replaceAll("logo.svg", "data:image/svg+xml;base64,"+Buffer.from(read("logo.svg")).toString("base64"))
-  .replace('<link rel="stylesheet" href="wiki.css">',()=>"<style>"+read("wiki.css")+"</style>")
+  .replace(/<link rel="stylesheet" href="([a-z]+\.css)">/g,(_,file)=>"<style>"+read(file)+"</style>")
   .replace(/<script defer src="([a-z]+\.js)"><\/script>/g,(_,file)=>{
     code.push("<script>"+read(file).replace(/<\/script/gi,"<\\/script")+"</script>");
     return "";

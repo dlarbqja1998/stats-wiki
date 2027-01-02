@@ -175,7 +175,7 @@ function render() {
     </div>
     <p class="intro">${markup(section.intro)}</p>
     ${childrenView()}
-    <section class="experiment" aria-label="시각화 실험">
+    <div class="reading">${chapterView(section,`<section class="experiment" id="experiment" tabindex="-1" aria-label="시각화 실험">
       <div class="lab-head"><h2>${icon("ChartSpline",21)}${lab.title}</h2>
       <button class="reset" data-action="reset">${icon("RotateCcw",14)}초기화</button></div>
       <div class="lab-grid">
@@ -191,17 +191,8 @@ function render() {
       </div>
           ${["learning","estimation"].includes(current)?link(current==="learning"?"estimation":"learning",`<span class="switch-view">${current==="learning"?"같은 기록으로 최대우도 보기":"같은 기록으로 교차 엔트로피 보기"} ${icon("ArrowRight",15)}</span>`):""}
       <div class="finding">${icon("Lightbulb",18)}<span id="finding" aria-live="polite"></span></div>
-    </section>
-    <div class="reading">
-      <section class="article">
-        <h2>${icon("BookOpen",20)}${esc(section.heading)}</h2>
-        ${section.body.map(str=>str.startsWith("> ")?formula(str.slice(2)):`<p>${markup(str)}</p>`).join("")}
-      </section>
-      <section class="related"><h2>${icon("Network",19)}연결된 개념</h2>
-        ${relationView(current,3)}
-        <button data-action="map" class="more">연결 전체 보기 · ${p.related.length} ${icon("ArrowRight",15)}</button>
-      </section>
-    </div>`;
+    </section>`)}</div>`;
+  initChapter();
   $$(".controls input[type=range]").forEach((el,i)=>{
     el.oninput=()=>{
       values["ab"[i]]=el.valueAsNumber;

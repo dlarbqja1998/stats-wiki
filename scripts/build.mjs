@@ -22,6 +22,36 @@ for(const [a,rel,b,why] of relations){
   edge(a,b,labels[rel][0],why);
   edge(b,a,labels[rel][1],why);
 }
+function checkChapter(body,where){
+  assert.equal(body.filter(s=>s==="@lab").length,1,where+" needs one graph");
+  let active=false,hint=false,count=0,options=0,correct=0;
+  for(const line of body){
+    if(line.startsWith("? ")){
+      assert(!active,where+" missing solution");
+      active=true;
+      hint=false;
+      options=correct=0;
+    } else if(line.startsWith("~ ")){
+      assert(active&&!hint,where+" invalid hint");
+      hint=true;
+    } else if(/^[+-] /.test(line)){
+      assert(active && /^[+-] [^|]+\|[^|]+$/.test(line),where+" invalid choice");
+      options++;
+      if(line.startsWith("+"))correct++;
+    } else if(line.startsWith("= ")){
+      assert(active&&hint,where+" missing prompt or hint");
+      assert(!options || (options>=2 && correct===1),where+" check choice key");
+      assert(line.slice(2).split("|").every(s=>s.trim()),where+" empty step");
+      active=false;
+      count++;
+    } else {
+      assert(!active,where+" unexpected paragraph in question");
+      if(line.startsWith("@"))assert(["@lab","@scores","@loss"].includes(line),where+" unknown experiment");
+    }
+  }
+  assert(count&&!active,where+" needs a complete exercise");
+  for(const marker of ["@scores","@loss"])assert(body.filter(s=>s===marker).length<=1,where+" repeated table");
+}
 const pages = {};
 for (const id of ids) {
   assert.match(id, /^[a-z]+$/);
@@ -40,6 +70,7 @@ for (const id of ids) {
     const [n, intro, heading,...body] = section.trim().split("\n").map(s=>s.trim()).filter(Boolean);
     assert(+n===i+1 && intro && heading.startsWith("### ") && body.length>=2, id+" invalid level "+n);
     if (i===4) assert(body.some(s=>s.includes("](https://")), id+" missing paper");
+    checkChapter(body,id+"/"+n);
     return {intro,heading:heading.slice(4),body};
   });
   pages[id] = {title: title.slice(2), en, tags, related, levels};
